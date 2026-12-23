@@ -28,6 +28,7 @@ function parse(wb){
   return [...map.values()];
 }
 
+const ov=new Map,key=(g,x)=>g.s+'|'+g.d+'|'+x.c;
 function slots(g){
   const start=mins($('start').value)??570,step=Math.max(1,+$('step').value||30);
   const N=Math.max(1,Math.floor(+$('rows').value)||8),out=Array.from({length:N},()=>[]),bad=[];
@@ -43,7 +44,7 @@ function slots(g){
 function draw(g,cv){
   const cm=(id,d)=>Math.min(50,Math.max(2,+$(id).value||d));
   const W=Math.round(cm('w',10)*PX),H=Math.round(cm('h',8)*PX),s=slots(g);
-  const rows=s.out.map((a,i)=>[hm(s.start+i*s.step),a.map(x=>x.c+' - '+x.v).join(' / ')||'-',a.map(x=>x.n).join(' / ')||'-']);
+  const rows=s.out.map((a,i)=>[hm((a.length==1?ov.get(key(g,a[0])):null)??s.start+i*s.step),a.map(x=>x.c+' - '+x.v).join(' / ')||'-',a.map(x=>x.n).join(' / ')||'-']);
   cv.width=W;cv.height=H;
   const c=cv.getContext('2d'),lw=Math.max(2,Math.round(W*.001)),rh=(H-lw)/rows.length,xs=[0,.17,.78,1].map(p=>lw/2+p*(W-lw));
   c.fillStyle='#fff';c.fillRect(0,0,W,H);
@@ -85,6 +86,7 @@ function show(){
   draw(current(),$('cv'));
   bad=real?data.flatMap(g=>slots(g).bad):[];
   $('warn').textContent=!real?'Contoh tampilan.':bad.length?`Proses digagalkan: ada ${bad.length} center yang tidak cocok. Pastikan ulang datanya, perbaiki Excel, lalu unggah lagi.`:'Semua jam cocok. Gambar siap diunduh.';
+  $('el').textContent=ov.size?'Jam manual: '+[...ov].map(([k,t])=>{const[s,d,c]=k.split('|');return`${c} jadi ${hm(t)} (${s}, ${d})`}).join('; '):'';
   $('err').hidden=!bad.length;
   $('list').replaceChildren(...bad.map(([g,x,why])=>{const li=document.createElement('li');li.textContent=`Baris Excel ${x.b}: ${g.s}, ${g.d}, ${x.t==null?'tanpa jam':hm(x.t)}, ${x.c} - ${x.v}. ${why}.`;return li}));
   $('zip').disabled=$('one').disabled=!ready();
@@ -123,7 +125,7 @@ $('file').onchange=async e=>{
   try{
     const g=parse(XLSX.read(await f.arrayBuffer()));
     if(!g.length)throw 0;
-    data=g;real=true;
+    data=g;real=true;codes();
     $('pick').replaceChildren(...g.map(x=>new Option(x.s+', '+x.d)));
     $('pick').disabled=false;
     $('info').textContent=`${f.name}: ${g.length} gambar, ${new Set(g.map(x=>x.s)).size} staf, ${g.reduce((n,x)=>n+x.r.length,0)} center.`;
@@ -132,5 +134,24 @@ $('file').onchange=async e=>{
   e.target.value='';
   show();
 };
+const codes=()=>$('codes').replaceChildren(...data.flatMap(g=>g.r.map(x=>new Option(x.v+', '+g.s+', '+g.d,x.c))));
+const bare=c=>c.replace(/^0+/,'');
+function found(){
+  const c=bare($('ec').value.trim());
+  if(c)for(const g of[current(),...data]){const x=g.r.find(y=>bare(y.c)===c);if(x)return{g,x}}
+}
+function info(){
+  const f=found();
+  if(!f){$('ei').textContent=$('ec').value?'Kode center tidak ditemukan.':'';return}
+  $('pick').selectedIndex=data.indexOf(f.g);show();
+  if(!slots(f.g).out.some(a=>a.length==1&&a[0]===f.x)){$('ei').textContent='Jam center ini di Excel belum cocok, perbaiki dulu.';return}
+  const t=ov.get(key(f.g,f.x))??f.x.t;
+  $('et').value=hm(t).replace('.',':');
+  $('ei').textContent=`${f.x.c} - ${f.x.v} (${f.g.s}, ${f.g.d}), jam di gambar ${hm(t)}.`;
+}
+$('ec').onchange=info;
+$('ea').onclick=()=>{const f=found(),t=mins($('et').value);if(f&&t!=null)ov.set(key(f.g,f.x),t);info()};
+$('er').onclick=()=>{const f=found();if(f)ov.delete(key(f.g,f.x));info()};
+codes();
 for(const id of['start','step','w','h','rows','pick'])$(id).oninput=show;
 show();

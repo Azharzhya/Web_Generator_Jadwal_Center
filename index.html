@@ -3,10 +3,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Generator Gambar Jadwal Center</title>
 <meta name="description" content="Aplikasi pembuat gambar tabel jadwal center per staf per hari dari file Excel. Atur jam awal, selisih waktu, ukuran gambar dan jumlah baris, lalu unduh PNG satu per satu atau sekaligus dalam ZIP.">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
-<header><h1>Generator gambar jadwal center</h1><p>Satu gambar untuk tiap staf dan hari.</p></header>
+<header><div class="brand"><i></i>Jadwal Center</div></header>
 <main>
+<div class="page-heading"><h1>Generator gambar jadwal</h1><p class="lead">Satu gambar untuk tiap staf dan hari.</p></div>
 <section id="panel">
 <label>File Excel<input type="file" id="file" accept=".xlsx,.xls"></label>
 <p id="info" role="status">Unggah Excel jadwal center untuk mulai.</p>
@@ -17,12 +18,13 @@
 <label>Tinggi (cm)<input type="number" id="h" value="8" min="2" max="50" step="0.1"></label>
 <label>Jumlah baris<input type="number" id="rows" value="8" min="1" max="40"></label>
 </div>
-<label class="c"><input type="checkbox" id="head" checked>Tampilkan baris judul</label>
 <button id="zip" disabled>Unduh semua (ZIP)</button>
 <p id="msg" role="status"></p>
 </section>
 <section>
 <div class="bar"><select id="pick" disabled aria-label="Staf dan hari"><option>Contoh</option></select><button id="one" disabled>Unduh gambar ini</button></div>
+<div class="bar"><strong>Ubah jam center</strong><input id="ec" list="codes" placeholder="Kode center" aria-label="Kode center"><datalist id="codes"></datalist><input type="time" id="et" aria-label="Jam baru"><button id="ea">Terapkan</button><button id="er">Kembalikan</button></div>
+<p id="ei" role="status"></p><p id="el"></p>
 <p id="warn" role="status"></p>
 <div id="err" hidden><div class="bar"><button id="fit">Sesuaikan waktu awal dan baris dengan Excel</button><button id="csv">Unduh daftar masalah (CSV)</button></div><ul id="list"></ul></div>
 <div id="view"><canvas id="cv"></canvas></div>
